@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Monthly Attendance</title>
 
 <style>
@@ -24,47 +25,56 @@ body {
   color: var(--text);
 }
 
-/* Header */
+/* ---------- HEADER ---------- */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   background: linear-gradient(135deg, #6366f1, #4f46e5);
   color: white;
-  padding: 18px;
+  padding: 16px;
   text-align: center;
 }
 
 .header h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
 }
 
-/* Container */
+/* ---------- CONTAINER ---------- */
 .container {
   max-width: 420px;
   margin: auto;
   padding: 12px;
 }
 
-/* Month navigation */
+/* ---------- MONTH NAV ---------- */
 .month-nav {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 15px 0;
+  margin: 12px 0;
+}
+
+.month-nav h3 {
+  font-size: 16px;
+  margin: 0;
 }
 
 .month-nav button {
   background: var(--primary);
   color: white;
   border: none;
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
   cursor: pointer;
+  font-size: 16px;
 }
 
-/* Calendar */
+/* ---------- CALENDAR ---------- */
 .calendar {
   background: var(--card);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 12px;
   box-shadow: 0 10px 25px rgba(0,0,0,0.05);
 }
@@ -72,29 +82,32 @@ body {
 .grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
+  gap: 8px;
 }
 
 .day {
   text-align: center;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   opacity: 0.6;
 }
 
 .date {
-  height: 44px;
-  border-radius: 10px;
+  height: 48px;
+  border-radius: 14px;
   background: #eef2ff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   font-weight: 600;
-  transition: 0.2s;
+  font-size: 15px;
+  transition: 0.15s;
 }
 
-.date:hover { transform: scale(1.05); }
+.date:active {
+  transform: scale(0.95);
+}
 
 .present {
   background: var(--present);
@@ -105,22 +118,22 @@ body {
   outline: 2px solid var(--primary);
 }
 
-/* Monthly summary */
+/* ---------- MONTH SUMMARY ---------- */
 .month-summary {
-  margin-top: 15px;
+  margin-top: 14px;
   background: var(--card);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 14px;
   text-align: center;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.05);
   font-weight: 600;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.05);
 }
 
-/* ---------- CUSTOM MODAL ---------- */
+/* ---------- MODAL ---------- */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.4);
+  background: rgba(0,0,0,0.45);
   display: none;
   align-items: center;
   justify-content: center;
@@ -129,10 +142,10 @@ body {
 
 .modal {
   background: white;
-  width: 85%;
+  width: 90%;
   max-width: 320px;
   padding: 20px;
-  border-radius: 16px;
+  border-radius: 18px;
   text-align: center;
   animation: pop 0.2s ease;
 }
@@ -143,22 +156,23 @@ body {
 }
 
 .modal p {
-  margin: 0 0 20px;
+  margin: 0 0 18px;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .modal-buttons {
   display: flex;
-  gap: 10px;
+  gap: 12px;
 }
 
 .modal-buttons button {
   flex: 1;
-  padding: 10px;
+  padding: 12px;
   border: none;
-  border-radius: 10px;
+  border-radius: 14px;
   font-weight: 600;
-  cursor: pointer;
+  font-size: 15px;
 }
 
 .cancel {
@@ -193,7 +207,7 @@ body {
   <div class="month-summary" id="monthSummary"></div>
 </div>
 
-<!-- CUSTOM MODAL -->
+<!-- MODAL -->
 <div class="modal-overlay" id="modal">
   <div class="modal">
     <p id="modalText"></p>
@@ -208,7 +222,6 @@ body {
 const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 let current = new Date();
 let attendance = JSON.parse(localStorage.getItem("attendance")) || {};
-
 let pendingDate = null;
 let pendingAction = null;
 
