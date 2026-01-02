@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Monthly Attendance</title>
+
+<style>
+:root {
+  --primary: #4f46e5;
+  --present: #22c55e;
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --text: #1f2937;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  color: white;
+  padding: 18px;
+  text-align: center;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+/* Container */
+.container {
+  max-width: 420px;
+  margin: auto;
+  padding: 12px;
+}
+
+/* Month navigation */
+.month-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 15px 0;
+}
+
+.month-nav button {
+  background: var(--primary);
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Calendar */
+.calendar {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.day {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.6;
+}
+
+.date {
+  height: 44px;
+  border-radius: 10px;
+  background: #eef2ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.date:hover { transform: scale(1.05); }
+
+.present {
+  background: var(--present);
+  color: white;
+}
+
+.today {
+  outline: 2px solid var(--primary);
+}
+
+/* Monthly summary */
+.month-summary {
+  margin-top: 15px;
+  background: var(--card);
+  border-radius: 16px;
+  padding: 14px;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+  font-weight: 600;
+}
+
+/* ---------- CUSTOM MODAL ---------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.modal {
+  background: white;
+  width: 85%;
+  max-width: 320px;
+  padding: 20px;
+  border-radius: 16px;
+  text-align: center;
+  animation: pop 0.2s ease;
+}
+
+@keyframes pop {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.modal p {
+  margin: 0 0 20px;
+  font-weight: 600;
+}
+
+.modal-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.modal-buttons button {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cancel {
+  background: #e5e7eb;
+}
+
+.ok {
+  background: var(--primary);
+  color: white;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <h1>📅 College Attendance</h1>
+</div>
+
+<div class="container">
+
+  <div class="month-nav">
+    <button onclick="changeMonth(-1)">◀</button>
+    <h3 id="monthYear"></h3>
+    <button onclick="changeMonth(1)">▶</button>
+  </div>
+
+  <div class="calendar">
+    <div class="grid" id="calendar"></div>
+  </div>
+
+  <div class="month-summary" id="monthSummary"></div>
+</div>
+
+<!-- CUSTOM MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <p id="modalText"></p>
+    <div class="modal-buttons">
+      <button class="cancel" onclick="closeModal()">Cancel</button>
+      <button class="ok" onclick="confirmAction()">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+let current = new Date();
+let attendance = JSON.parse(localStorage.getItem("attendance")) || {};
+
+let pendingDate = null;
+let pendingAction = null;
+
+function renderCalendar() {
+  const cal = document.getElementById("calendar");
+  cal.innerHTML = "";
+
+  days.forEach(d => {
+    const el = document.createElement("div");
+    el.className = "day";
+    el.textContent = d;
+    cal.appendChild(el);
+  });
+
+  const y = current.getFullYear();
+  const m = current.getMonth();
+
+  document.getElementById("monthYear").textContent =
+    current.toLocaleString("default",{month:"long"}) + " " + y;
+
+  const firstDay = new Date(y, m, 1).getDay();
+  const totalDays = new Date(y, m + 1, 0).getDate();
+
+  for (let i = 0; i < firstDay; i++) cal.appendChild(document.createElement("div"));
+
+  let presentCount = 0;
+
+  for (let d = 1; d <= totalDays; d++) {
+    const dateKey = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const div = document.createElement("div");
+    div.className = "date";
+    div.textContent = d;
+
+    if (attendance[dateKey]) {
+      div.classList.add("present");
+      presentCount++;
+    }
+
+    const today = new Date();
+    if (d===today.getDate() && m===today.getMonth() && y===today.getFullYear())
+      div.classList.add("today");
+
+    div.onclick = () => askConfirm(dateKey);
+    cal.appendChild(div);
+  }
+
+  document.getElementById("monthSummary").textContent =
+    `Total Days Present in ${current.toLocaleString("default",{month:"long"})}: ${presentCount}`;
+}
+
+function askConfirm(date) {
+  pendingDate = date;
+  pendingAction = attendance[date] ? "remove" : "add";
+
+  document.getElementById("modalText").textContent =
+    pendingAction === "add"
+      ? "Mark this day as PRESENT?"
+      : "Remove PRESENT mark for this day?";
+
+  document.getElementById("modal").style.display = "flex";
+}
+
+function confirmAction() {
+  if (pendingAction === "add") attendance[pendingDate] = true;
+  else delete attendance[pendingDate];
+
+  localStorage.setItem("attendance", JSON.stringify(attendance));
+  closeModal();
+  renderCalendar();
+}
+
+function closeModal() {
+  document.getElementById("modal").style.display = "none";
+}
+
+function changeMonth(step) {
+  current.setMonth(current.getMonth() + step);
+  renderCalendar();
+}
+
+renderCalendar();
+</script>
+
+</body>
+</html>
